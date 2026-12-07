@@ -33,9 +33,10 @@ export function drawStars(ctx, stars, t) {
   ctx.globalAlpha = 1;
 }
 
-/** The keeper's pipe: a puff every few seconds, rising and thinning, never random. */
+/** The keeper's pipe: a puff every few seconds, rising and thinning, never random.
+ * Once the lamp is lit the keeper relaxes — the puffs come quicker. */
 export function drawSmoke(ctx, state) {
-  const cycle = 5.2;
+  const cycle = state.lampLit ? 3.4 : 5.2;
   const since = state.time % cycle;
   if (since < 0.4) return; // nothing visible just as a puff is born
   const { x, y, h } = KEEPER;

@@ -151,7 +151,13 @@ function drawWindowView(ctx, state, t) {
   ctx.stroke();
 }
 
-/** The great lamp: brass, glass and — once lit — a beam that sweeps the fog. */
+/** A wooden sill under the window: the room's depth, in one flat board. */
+function drawSill(ctx) {
+  ctx.fillStyle = COLORS.wood;
+  ctx.fillRect(WINDOW.x - 12, WINDOW.y + WINDOW.h, WINDOW.w + 24, 14);
+  ctx.fillStyle = COLORS.woodDark;
+  ctx.fillRect(WINDOW.x - 12, WINDOW.y + WINDOW.h + 14, WINDOW.w + 24, 4);
+}
 function drawLamp(ctx, state) {
   const { x, y, r } = LAMP;
   if (state.lampLit) {
@@ -577,6 +583,7 @@ export function draw(ctx, state, screen, t = 0, extras = {}) {
   ctx.fillRect(0, 0, 40, VIEW_H);
   ctx.fillRect(VIEW_W - 40, 0, 40, VIEW_H);
   drawWindowView(ctx, state, t);
+  drawSill(ctx);
   drawLamp(ctx, state);
   // The floor.
   ctx.fillStyle = COLORS.floor;
