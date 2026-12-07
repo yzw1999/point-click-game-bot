@@ -49,6 +49,17 @@ function drawWindowView(ctx, state, t) {
   // The night's first stars, out before the sun is fully gone.
   if (state.stars) drawStars(ctx, state.stars, t);
 
+  // Star glints on the water: the brighter the star, the steadier its reflection.
+  if (state.stars) {
+    ctx.fillStyle = '#e8ecf4';
+    for (const star of state.stars) {
+      const glint = 0.5 + 0.5 * Math.sin(t * star.speed + star.phase + 1.1);
+      ctx.globalAlpha = 0.28 * glint;
+      ctx.fillRect(star.x + Math.sin(star.phase) * 14, 404 + (star.phase % 1) * 60, 3, 2);
+    }
+    ctx.globalAlpha = 1;
+  }
+
   // The sea, with slow wave lines.
   ctx.fillStyle = COLORS.sea;
   ctx.fillRect(WINDOW.x, 400, WINDOW.w, 100);
