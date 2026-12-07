@@ -2,6 +2,7 @@
 // Nothing here touches the DOM or the canvas, so the rules can be tested in Node.
 import { END_DELAY, HOTSPOTS, STEP } from './config.js';
 import { LINES, PET_LINES, keeperLine } from './dialogue.js';
+import { makeStars } from './ambient.js';
 
 /** A fresh story state. */
 export function freshState() {
@@ -47,6 +48,7 @@ export class World {
     // every run of a seed sees the same storms, and a screenshot never surprises anyone.
     this.lightningTimes = Array.from({ length: 10 }, (_, i) => 22 + this.random() * 26 + i * 46);
     this.state = freshState();
+    this.state.stars = makeStars(this.random);
     this.state.dialogue = keeperLine(this.state, this.state.said);
   }
 
@@ -73,6 +75,7 @@ export class World {
 
   reset() {
     this.state = freshState();
+    this.state.stars = makeStars(this.random);
     this.state.dialogue = keeperLine(this.state, this.state.said);
   }
 

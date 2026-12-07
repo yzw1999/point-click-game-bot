@@ -5,7 +5,7 @@
 import { STEP, VIEW_H, VIEW_W } from './config.js';
 import { Sound } from './audio.js';
 import { attachInput } from './input.js';
-import { freshJournal, updateJournal, drawJournal } from './journal.js';
+import { freshJournal, journalComplete, updateJournal, drawJournal } from './journal.js';
 import { SCREEN_OVER, SCREEN_PLAY, SCREEN_TITLE, draw } from './render.js';
 import { stageShot } from './shots.js';
 import { World } from './world.js';
@@ -125,6 +125,10 @@ world.activate = (id) => {
     shownToasts.add('fast-lamp');
     toast('成就 · 雾夜明灯：一分钟内点亮了油灯');
   }
+  if (journalComplete(journal) && !shownToasts.has('full-journal')) {
+    shownToasts.add('full-journal');
+    toast('成就 · 完整的一夜：守塔日志写满了');
+  }
   journalCheck();
   announce();
   return done;
@@ -154,6 +158,7 @@ if (shot) {
   resize();
   window.addEventListener('resize', resize);
   let rumbledFor = -1;
+  let criedFor = -1;
   const loop = (now) => {
     const dt = Math.min((now - last) / 1000, 0.1);
     last = now;
@@ -168,6 +173,12 @@ if (shot) {
     if (flashAt !== undefined && rumbledFor !== flashAt) {
       rumbledFor = flashAt;
       sound.rumble();
+    }
+    // A gull cries a while after each flash settles, on the same seeded schedule.
+    const gullAt = world.lightningTimes.find((at) => world.state.time >= at + 12 && world.state.time - (at + 12) <= STEP * 2);
+    if (gullAt !== undefined && criedFor !== gullAt) {
+      criedFor = gullAt;
+      sound.gull();
     }
     if (world.state.phase === 'over') screen = SCREEN_OVER;
     draw(ctx, world.state, screen, world.state.time, {

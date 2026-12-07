@@ -87,4 +87,10 @@ export class Sound {
     this.tone(659, 0.12, 'sine', 0.09, 0.11);
     this.tone(880, 0.22, 'sine', 0.09, 0.22);
   }
+
+  /** A far-off seagull: two falling cries, thin and high. */
+  gull() {
+    this.tone(1180, 0.18, 'sine', 0.045);
+    this.tone(920, 0.22, 'sine', 0.04, 0.22);
+  }
 }

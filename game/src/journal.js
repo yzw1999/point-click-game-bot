@@ -87,6 +87,11 @@ export function journalLines(journal) {
   return lines;
 }
 
+/** True once every entry has its stamp: the journal is a finished night's tale. */
+export function journalComplete(journal) {
+  return JOURNAL_ENTRIES.every((entry) => journal.stamps.has(entry.id));
+}
+
 /** The clock text a stamp shows, the same format the inventory strip uses. */
 function stampText(seconds) {
   const mins = Math.floor(seconds / 60);

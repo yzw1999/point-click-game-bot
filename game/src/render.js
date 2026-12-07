@@ -6,6 +6,7 @@ import {
   KEEPER, LAMP, OIL_CAN, SHELF, VIEW_H, VIEW_W, WINDOW,
 } from './config.js';
 import { inventoryItems, lineSpeaker } from './dialogue.js';
+import { drawSmoke, drawStars } from './ambient.js';
 
 export const SCREEN_TITLE = 'title';
 export const SCREEN_PLAY = 'play';
@@ -44,6 +45,9 @@ function drawWindowView(ctx, state, t) {
   sun.addColorStop(1, 'rgba(255, 214, 140, 0)');
   ctx.fillStyle = sun;
   ctx.fillRect(WINDOW.x, WINDOW.y, WINDOW.w, WINDOW.h);
+
+  // The night's first stars, out before the sun is fully gone.
+  if (state.stars) drawStars(ctx, state.stars, t);
 
   // The sea, with slow wave lines.
   ctx.fillStyle = COLORS.sea;
@@ -222,6 +226,16 @@ function drawKeeper(ctx, state) {
     ctx.stroke();
   }
   text(ctx, '守塔人老周', x, y + 26, 20, '#f2e7c9', 'center');
+  // The pipe, with its smoke: the keeper is off duty until you need him.
+  ctx.strokeStyle = '#5a4632';
+  ctx.lineWidth = 5;
+  ctx.beginPath();
+  ctx.moveTo(x + 34, top + 56);
+  ctx.lineTo(x + 58, top + 44);
+  ctx.stroke();
+  ctx.fillStyle = '#3a2c1e';
+  ctx.fillRect(x + 54, top + 34, 12, 12);
+  drawSmoke(ctx, state);
 }
 
 /** The shelf with the oil can, the drawer with the sleeping cat, the bell rope. */
@@ -288,10 +302,11 @@ function drawRoomProps(ctx, state) {
   text(ctx, '雾钟绳', BELL_ROPE.x + BELL_ROPE.w / 2, BELL_ROPE.y + BELL_ROPE.h + 14, 18, '#f2e7c9', 'center');
 }
 
-/** Golden rings on the hotspots, with the hovered one's action named. */
+/** Golden rings on the hotspots, with the hovered one's action named and its key shown. */
 function drawHotspots(ctx, state) {
   const pulse = 0.5 + 0.5 * Math.sin(state.time * 3);
-  for (const h of HOTSPOTS) {
+  for (let index = 0; index < HOTSPOTS.length; index += 1) {
+    const h = HOTSPOTS[index];
     // The oil can leaves the shelf once taken; its ring goes with it.
     if (h.id === 'oil' && state.hasOil) continue;
     const hovered = state.hover === h.id;
@@ -302,6 +317,11 @@ function drawHotspots(ctx, state) {
     roundRect(ctx, h.x, h.y, h.w, h.h, 12);
     ctx.stroke();
     ctx.restore();
+    // The key badge: the same number on the keyboard activates this hotspot.
+    ctx.fillStyle = 'rgba(20, 28, 34, 0.85)';
+    roundRect(ctx, h.x - 4, h.y - 4, 22, 22, 6);
+    ctx.fill();
+    text(ctx, String(index + 1), h.x + 7, h.y + 7, 14, COLORS.accent, 'center', 'bold');
     if (hovered) {
       const label = h.hint;
       ctx.font = '20px "Microsoft YaHei", "PingFang SC", sans-serif';
@@ -478,7 +498,11 @@ function drawOverlays(ctx, state, screen) {
     text(ctx, `用时 ${mins} 分 ${secs} 秒   ·   ${state.steps} 步`, VIEW_W / 2, 352, 24, COLORS.accent, 'center');
     const tries = state.wrongTries === 0 ? '一次弯路都没走，老周直夸你。' : `走过 ${state.wrongTries} 次弯路，也算雾夜的一部分。`;
     text(ctx, tries, VIEW_W / 2, 396, 20, 'rgba(242, 231, 201, 0.85)', 'center');
-    text(ctx, '归雁号靠岸了，老周请你喝了一碗热姜汤。', VIEW_W / 2, 430, 20, 'rgba(242, 231, 201, 0.85)', 'center');
+    // The last line depends on how the night went: a perfect run gets the cat's blessing.
+    const lastLine = state.wrongTries === 0 && state.catPetted
+      ? '阿橘蹲在门口送你——这一夜，灯塔和猫都满意。'
+      : '归雁号靠岸了，老周请你喝了一碗热姜汤。';
+    text(ctx, lastLine, VIEW_W / 2, 430, 20, 'rgba(242, 231, 201, 0.85)', 'center');
   }
 }
 
