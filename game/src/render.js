@@ -123,6 +123,19 @@ function drawWindowView(ctx, state, t) {
   if (flash > 0) {
     ctx.fillStyle = `rgba(236, 242, 250, ${flash * 0.4})`;
     ctx.fillRect(WINDOW.x, WINDOW.y, WINDOW.w, WINDOW.h);
+    // The flash's rain: brief streaks across the glass while the sky is lit.
+    ctx.strokeStyle = 'rgba(222, 234, 242, 0.6)';
+    ctx.lineWidth = 1;
+    for (let i = 0; i < 24; i += 1) {
+      const rx = WINDOW.x + ((i * 97 + Math.floor(flash * 30)) % WINDOW.w);
+      const ry = WINDOW.y + 16 + ((i * 151) % 380);
+      ctx.globalAlpha = flash * 0.45;
+      ctx.beginPath();
+      ctx.moveTo(rx, ry);
+      ctx.lineTo(rx + 4, ry + 16);
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
   }
 
   // The window frame and the mullions.
@@ -205,6 +218,10 @@ function drawLamp(ctx, state) {
 function drawKeeper(ctx, state) {
   const { x, y, h } = KEEPER;
   const top = y - h;
+  // The keeper breathes: a small, slow rise and fall of the whole figure.
+  const bob = Math.sin(state.time * 1.1) * 1.5;
+  ctx.save();
+  ctx.translate(0, bob);
   // Coat.
   ctx.fillStyle = COLORS.keeperCoat;
   ctx.beginPath();
@@ -266,6 +283,7 @@ function drawKeeper(ctx, state) {
   ctx.fillStyle = '#3a2c1e';
   ctx.fillRect(x + 54, top + 34, 12, 12);
   drawSmoke(ctx, state);
+  ctx.restore();
 }
 
 /** The shelf with the oil can, the drawer with the sleeping cat, the bell rope. */
