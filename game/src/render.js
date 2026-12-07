@@ -65,8 +65,10 @@ function drawWindowView(ctx, state, t) {
     ctx.stroke();
   }
 
-  // The ship Guiyan: a ghost in the fog until the lamp is lit, then clear.
-  const shipX = 930;
+  // The ship Guiyan: a ghost in the fog until the lamp is lit, then clear — and once
+  // the bell is answered it turns toward the harbour and closes in as the run ends.
+  const approach = state.bellAnswered ? Math.min(state.endTimer * 55, 150) : 0;
+  const shipX = 930 - approach;
   const shipAlpha = state.lampLit ? 1 : 0.35;
   ctx.save();
   ctx.globalAlpha = shipAlpha;
@@ -83,6 +85,16 @@ function drawWindowView(ctx, state, t) {
   if (state.lampLit) {
     ctx.fillStyle = '#ffd678';
     for (let i = 0; i < 4; i += 1) ctx.fillRect(shipX - 52 + i * 26, 458, 10, 8);
+  }
+  // Wake foam behind a moving ship: two fading dashes trailing its stern.
+  if (approach > 4) {
+    ctx.fillStyle = 'rgba(226, 236, 240, 0.5)';
+    for (let i = 0; i < 3; i += 1) {
+      const fade = 0.5 - i * 0.14;
+      ctx.globalAlpha = shipAlpha * fade;
+      ctx.fillRect(shipX + 74 + i * 26, 462 + Math.sin(i * 2) * 4, 14, 3);
+    }
+    ctx.globalAlpha = shipAlpha;
   }
   ctx.restore();
 
@@ -158,6 +170,13 @@ function drawLamp(ctx, state) {
   ctx.beginPath();
   ctx.arc(x, y, r - 14, 0, Math.PI * 2);
   ctx.fill();
+  // The oil you poured shows as an amber pool in the glass, waiting for its flame.
+  if (!state.lampLit && state.hasOil) {
+    ctx.fillStyle = 'rgba(214, 150, 60, 0.55)';
+    ctx.beginPath();
+    ctx.arc(x, y, r - 18, Math.PI * 0.12, Math.PI * 0.88);
+    ctx.fill();
+  }
   ctx.strokeStyle = COLORS.lampBrass;
   ctx.lineWidth = 4;
   for (let i = 0; i < 3; i += 1) {
@@ -259,17 +278,22 @@ function drawRoomProps(ctx, state) {
     text(ctx, '煤油壶', OIL_CAN.x + OIL_CAN.w / 2, OIL_CAN.y + OIL_CAN.h + 18, 18, '#f2e7c9', 'center');
   }
 
-  // Drawer cabinet.
+  // Drawer cabinet: pulled open once the matches are gone, a dark gap inside.
+  const pulled = state.hasMatches;
   ctx.fillStyle = COLORS.wood;
-  ctx.fillRect(DRAWER.x, DRAWER.y, DRAWER.w, DRAWER.h);
+  ctx.fillRect(DRAWER.x + (pulled ? 14 : 0), DRAWER.y, DRAWER.w - (pulled ? 14 : 0), DRAWER.h);
+  if (pulled) {
+    ctx.fillStyle = 'rgba(8, 10, 12, 0.8)';
+    ctx.fillRect(DRAWER.x, DRAWER.y + 6, 14, DRAWER.h - 12);
+  }
   ctx.strokeStyle = COLORS.woodDark;
   ctx.lineWidth = 3;
-  ctx.strokeRect(DRAWER.x + 8, DRAWER.y + 8, DRAWER.w - 16, DRAWER.h - 16);
+  ctx.strokeRect(DRAWER.x + 8 + (pulled ? 14 : 0), DRAWER.y + 8, DRAWER.w - 16 - (pulled ? 14 : 0), DRAWER.h - 16);
   ctx.fillStyle = '#d8c27a';
   ctx.beginPath();
-  ctx.arc(DRAWER.x + DRAWER.w / 2, DRAWER.y + DRAWER.h / 2, 6, 0, Math.PI * 2);
+  ctx.arc(DRAWER.x + DRAWER.w / 2 + (pulled ? 14 : 0), DRAWER.y + DRAWER.h / 2, 6, 0, Math.PI * 2);
   ctx.fill();
-  text(ctx, '抽屉', DRAWER.x + DRAWER.w / 2, DRAWER.y + DRAWER.h + 18, 18, '#f2e7c9', 'center');
+  text(ctx, '抽屉', DRAWER.x + DRAWER.w / 2 + (pulled ? 14 : 0), DRAWER.y + DRAWER.h + 18, 18, '#f2e7c9', 'center');
 
   // The cat asleep on the drawer.
   ctx.fillStyle = '#d98a3d';
@@ -288,17 +312,24 @@ function drawRoomProps(ctx, state) {
   ctx.fill();
   text(ctx, '阿橘', CAT.x + CAT.w / 2, CAT.y - 18, 16, '#f2e7c9', 'center');
 
-  // The fog-bell rope, hanging from the ceiling.
+  // The fog-bell rope, hanging from the ceiling — swinging while the bell's answer rings.
+  const swing = state.bellAnswered && state.endTimer < 3
+    ? Math.sin(state.endTimer * 9) * 10 * (1 - state.endTimer / 3)
+    : 0;
+  ctx.save();
+  ctx.translate(BELL_ROPE.x + BELL_ROPE.w / 2, BELL_ROPE.y);
+  ctx.rotate((swing * Math.PI) / 180);
   ctx.strokeStyle = '#c9b18a';
   ctx.lineWidth = 5;
   ctx.beginPath();
-  ctx.moveTo(BELL_ROPE.x + BELL_ROPE.w / 2, BELL_ROPE.y);
-  ctx.lineTo(BELL_ROPE.x + BELL_ROPE.w / 2, BELL_ROPE.y + BELL_ROPE.h - 30);
+  ctx.moveTo(0, 0);
+  ctx.lineTo(0, BELL_ROPE.h - 30);
   ctx.stroke();
   ctx.fillStyle = '#8a6d3b';
   ctx.beginPath();
-  ctx.arc(BELL_ROPE.x + BELL_ROPE.w / 2, BELL_ROPE.y + BELL_ROPE.h - 18, 14, 0, Math.PI * 2);
+  ctx.arc(0, BELL_ROPE.h - 18, 14, 0, Math.PI * 2);
   ctx.fill();
+  ctx.restore();
   text(ctx, '雾钟绳', BELL_ROPE.x + BELL_ROPE.w / 2, BELL_ROPE.y + BELL_ROPE.h + 14, 18, '#f2e7c9', 'center');
 }
 
@@ -446,7 +477,7 @@ function drawInventory(ctx, state) {
   const mins = Math.floor(state.time / 60);
   const secs = Math.floor(state.time % 60);
   const clock = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
-  text(ctx, `用时 ${clock}   步数 ${state.steps}`, INVENTORY.x + INVENTORY.w - 20, INVENTORY.y + INVENTORY.h / 2 + 1, 18, COLORS.paper, 'right');
+  text(ctx, `用时 ${clock}   步数 ${state.steps}   弯路 ${state.wrongTries}`, INVENTORY.x + INVENTORY.w - 20, INVENTORY.y + INVENTORY.h / 2 + 1, 18, COLORS.paper, 'right');
   // The journal hint, mid-strip: J opens the keeper's log.
   text(ctx, 'J 日志', INVENTORY.x + INVENTORY.w - 20, INVENTORY.y + INVENTORY.h / 2 + 1 - 26, 16, 'rgba(232, 179, 75, 0.8)', 'right');
 }
